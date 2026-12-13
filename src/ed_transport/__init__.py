@@ -20,7 +20,7 @@ from .core.ports.dto.transport_dto import (
     SpoolRecordDTO,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 logging.getLogger("ed_transport").addHandler(logging.NullHandler())
 
 __all__ = (
