@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import httpx
 
 from ....core.domain.exceptions import (
@@ -19,8 +21,14 @@ from ....core.ports.dto.transport_dto import HttpRequestDTO, HttpResponseDTO
 class HttpxSyncEngineAdapter(TransportEnginePort):
     """Synchronous network transport adapter powered by httpx.Client."""
 
-    def __init__(self, client: httpx.Client | None = None) -> None:
-        self._client = client or httpx.Client(follow_redirects=True)
+    def __init__(
+        self,
+        client: httpx.Client | None = None,
+        *,
+        default_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        headers = dict(default_headers) if default_headers else None
+        self._client = client or httpx.Client(follow_redirects=True, headers=headers)
         self._owns_client = client is None
 
     def send(self, request: HttpRequestDTO) -> HttpResponseDTO:
@@ -65,8 +73,14 @@ class HttpxSyncEngineAdapter(TransportEnginePort):
 class HttpxAsyncEngineAdapter(AsyncTransportEnginePort):
     """Asynchronous network transport adapter powered by httpx.AsyncClient."""
 
-    def __init__(self, client: httpx.AsyncClient | None = None) -> None:
-        self._client = client or httpx.AsyncClient(follow_redirects=True)
+    def __init__(
+        self,
+        client: httpx.AsyncClient | None = None,
+        *,
+        default_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        headers = dict(default_headers) if default_headers else None
+        self._client = client or httpx.AsyncClient(follow_redirects=True, headers=headers)
         self._owns_client = client is None
 
     async def send_async(self, request: HttpRequestDTO) -> HttpResponseDTO:

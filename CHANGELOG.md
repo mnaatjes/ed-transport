@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added optional `default_headers: Mapping[str, str] | None = None` parameter to `create_transport_client()`, `create_async_transport_client()`, `HttpxSyncEngineAdapter`, `HttpxAsyncEngineAdapter`, and `SseStreamEngineAdapter` (ADR 0007).
+- Authored `architecture/adr/0007_default_headers_client_factory_encapsulation.md` and unit tests in `tests/unit/test_default_headers.py`.
+
 ## [0.1.0] - 2026-10-28
 
 ### Added

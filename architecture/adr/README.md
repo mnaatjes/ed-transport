@@ -28,3 +28,4 @@ Governed by Markdown Architectural Decision Records (MADR 3.0).
 | **0003** | [ADR 0003: Shared Library Logging Architecture and Boundary Enforcement](0003_shared_library_logging_architecture_and_boundary_enforcement.md) | **accepted** | 2026-10-28 |
 | **0004** | [ADR 0004: Error Handling Architecture and Boundary Enforcement](0004_error_handling_architecture_and_boundary_enforcement.md) | **accepted** | 2026-10-28 |
 | **0005** | [ADR 0005: Hexagonal Architecture Component Inventory and Implementation Roadmap](0005_hexagonal_architecture_implementation_roadmap.md) | **accepted** | 2026-10-28 |
+| **0007** | [ADR 0007: Optional default_headers Parameter on Transport Client Factories](0007_default_headers_client_factory_encapsulation.md) | **accepted** | 2026-12-13 |
