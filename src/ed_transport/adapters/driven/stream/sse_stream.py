@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 
 import httpx
 
@@ -18,8 +18,14 @@ from ....core.ports.dto.transport_dto import RawStreamEventDTO
 class SseStreamEngineAdapter(StreamEnginePort):
     """Asynchronous HTTP SSE streaming engine parsing standard event frames."""
 
-    def __init__(self, client: httpx.AsyncClient | None = None) -> None:
-        self._client = client or httpx.AsyncClient(timeout=None)
+    def __init__(
+        self,
+        client: httpx.AsyncClient | None = None,
+        *,
+        default_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        headers = dict(default_headers) if default_headers else None
+        self._client = client or httpx.AsyncClient(timeout=None, headers=headers)
         self._owns_client = client is None
 
     async def open_stream(

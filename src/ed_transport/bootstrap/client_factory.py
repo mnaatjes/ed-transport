@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import httpx
 
 from ..adapters.driven.engine.httpx_engine import (
@@ -33,6 +35,7 @@ def create_transport_client(
     spool_config: SpoolConfig | None = None,
     default_timeout: float = 30.0,
     *,
+    default_headers: Mapping[str, str] | None = None,
     engine: TransportEnginePort | None = None,
     rate_limiter: RateLimiterPort | None = None,
     spool_storage: SpoolStoragePort | None = None,
@@ -47,7 +50,10 @@ def create_transport_client(
     rt_cfg = retry_config or RetryConfig()
     sp_cfg = spool_config or SpoolConfig()
 
-    eng = engine or HttpxSyncEngineAdapter(client=httpx_client)
+    eng = engine or HttpxSyncEngineAdapter(
+        client=httpx_client,
+        default_headers=default_headers,
+    )
     rl = rate_limiter or TokenBucketRateLimiter(
         default_rps=rl_cfg.requests_per_second,
         default_burst=rl_cfg.burst_capacity,
@@ -96,6 +102,7 @@ def create_async_transport_client(
     spool_config: SpoolConfig | None = None,
     default_timeout: float = 30.0,
     *,
+    default_headers: Mapping[str, str] | None = None,
     engine: AsyncTransportEnginePort | None = None,
     rate_limiter: RateLimiterPort | None = None,
     spool_storage: SpoolStoragePort | None = None,
@@ -107,7 +114,10 @@ def create_async_transport_client(
     rt_cfg = retry_config or RetryConfig()
     sp_cfg = spool_config or SpoolConfig()
 
-    eng = engine or HttpxAsyncEngineAdapter(client=httpx_client)
+    eng = engine or HttpxAsyncEngineAdapter(
+        client=httpx_client,
+        default_headers=default_headers,
+    )
     rl = rate_limiter or TokenBucketRateLimiter(
         default_rps=rl_cfg.requests_per_second,
         default_burst=rl_cfg.burst_capacity,
@@ -141,7 +151,10 @@ def create_async_transport_client(
         storage=storage,
         transport=transport_use_case,
     )
-    s_engine = stream_engine or SseStreamEngineAdapter(client=httpx_client)
+    s_engine = stream_engine or SseStreamEngineAdapter(
+        client=httpx_client,
+        default_headers=default_headers,
+    )
     stream_use_case = ConsumeTelemetryStreamUseCase(stream_engine=s_engine)
 
     return AsyncTransportClient(
