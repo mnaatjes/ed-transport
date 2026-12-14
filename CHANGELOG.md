@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added frozen RFC 7807 `ProblemDetailsDTO` (`core/ports/dto/transport_dto.py`) and `TransportHttpError(TransportError, DomainError)` (`core/domain/exceptions.py`), re-exported from `ed_transport` (ADR 0008).
+- Updated `SseStreamEngineAdapter.open_stream()` to read non-200 error bodies, parse `application/problem+json` via `parse_problem_details()`, and raise `TransportHttpError`.
+- Authored `architecture/adr/0008_rfc7807_problem_details_and_http_error_parsing.md` and offline unit tests in `tests/unit/test_problem_details.py`.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
