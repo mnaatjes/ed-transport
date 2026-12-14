@@ -102,3 +102,31 @@ class SpoolStorageCorruptError(DomainError):
         super().__init__(msg)
         self.storage_path = storage_path
         self.details = details
+
+
+class TransportHttpError(TransportError, DomainError):
+    """Raised when an HTTP or SSE endpoint returns a non-success status code."""
+
+    def __init__(
+        self,
+        status_code: int,
+        endpoint: str = "",
+        *,
+        title: str = "",
+        detail: str = "",
+        problem: object | None = None,
+    ) -> None:
+        parts = [f"HTTP {status_code}"]
+        if title:
+            parts.append(title)
+        if endpoint:
+            parts.append(f"at '{endpoint}'")
+        msg = " ".join(parts)
+        if detail:
+            msg += f": {detail}"
+        super().__init__(msg)
+        self.status_code = status_code
+        self.endpoint = endpoint
+        self.title = title
+        self.detail = detail
+        self.problem = problem

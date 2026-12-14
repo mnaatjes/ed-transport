@@ -3,12 +3,12 @@ title: "ADR 0008: RFC 7807 Problem Details DTO and Structured SSE/HTTP Error Par
 tags: ["architecture", "adr", "madr", "rfc7807", "problem-details", "ed-transport"]
 created_at: "2026-12-14"
 last_updated_at: "2026-12-14"
-status: "draft"
+status: "accepted"
 ---
 
 # ADR 0008: RFC 7807 Problem Details DTO and Structured SSE/HTTP Error Parsing
 
-- **Status:** `draft`
+- **Status:** `accepted`
 - **Date:** 2026-12-14
 - **Deciders:** Repository Owner (`mnaatjes`), Engineering Architecture Agent
 - **Target Release:** `v0.3.0`

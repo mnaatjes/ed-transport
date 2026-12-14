@@ -7,6 +7,7 @@ from .bootstrap.client_factory import (
     create_async_transport_client,
     create_transport_client,
 )
+from .core.domain.exceptions import TransportError, TransportHttpError
 from .core.domain.models import (
     RateLimitConfig,
     RateLimitRule,
@@ -16,6 +17,7 @@ from .core.domain.models import (
 from .core.ports.dto.transport_dto import (
     HttpRequestDTO,
     HttpResponseDTO,
+    ProblemDetailsDTO,
     RawStreamEventDTO,
     SpoolRecordDTO,
 )
@@ -27,6 +29,7 @@ __all__ = (
     "AsyncTransportClient",
     "HttpRequestDTO",
     "HttpResponseDTO",
+    "ProblemDetailsDTO",
     "RateLimitConfig",
     "RateLimitRule",
     "RawStreamEventDTO",
@@ -34,6 +37,8 @@ __all__ = (
     "SpoolConfig",
     "SpoolRecordDTO",
     "TransportClient",
+    "TransportError",
+    "TransportHttpError",
     "__version__",
     "create_async_transport_client",
     "create_transport_client",

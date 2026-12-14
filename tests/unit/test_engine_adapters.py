@@ -215,7 +215,7 @@ class TestSseStreamEngineAdapter:
         mock_client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
         engine = SseStreamEngineAdapter(client=mock_client)
 
-        with pytest.raises(TransportError, match="non-200 status: 404"):
+        with pytest.raises(TransportError, match="HTTP 404"):
             async for _ in engine.open_stream("https://api.eddn.io/sse/missing"):
                 pass
 
