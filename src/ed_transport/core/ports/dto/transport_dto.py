@@ -71,3 +71,21 @@ class SpoolRecordDTO(DataTransferObject):
     request: HttpRequestDTO
     created_at: float
     retry_count: int = 0
+
+
+@dataclass(frozen=True)
+class ProblemDetailsDTO(DataTransferObject):
+    """Immutable RFC 7807 Problem Details representation parsed from HTTP error responses."""
+
+    status: int
+    title: str
+    detail: str = ""
+    type: str = "about:blank"
+    instance: str = ""
+
+    def __post_init__(self) -> None:
+        """Validates RFC 7807 HTTP status invariants."""
+        if not (100 <= self.status <= 599):
+            raise DomainValidationError(f"Invalid RFC 7807 status code: {self.status}")
+        if not self.title or not self.title.strip():
+            raise DomainValidationError("RFC 7807 title cannot be empty")

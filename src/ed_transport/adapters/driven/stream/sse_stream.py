@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator, Mapping
 
 import httpx
@@ -9,10 +10,40 @@ import httpx
 from ....core.domain.exceptions import (
     TransportConnectionError,
     TransportError,
+    TransportHttpError,
     TransportTimeoutError,
 )
 from ....core.ports.driven.stream_engine_port import StreamEnginePort
-from ....core.ports.dto.transport_dto import RawStreamEventDTO
+from ....core.ports.dto.transport_dto import ProblemDetailsDTO, RawStreamEventDTO
+
+
+def parse_problem_details(status_code: int, body: bytes | str) -> ProblemDetailsDTO | None:
+    """Parse an RFC 7807 JSON error body into ProblemDetailsDTO, or return None if invalid."""
+    try:
+        raw_text = body.decode("utf-8", errors="replace") if isinstance(body, bytes) else body
+        parsed = json.loads(raw_text)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(parsed, dict):
+        return None
+
+    title = parsed.get("title")
+    if not isinstance(title, str) or not title.strip():
+        return None
+
+    raw_status = parsed.get("status", status_code)
+    status = raw_status if isinstance(raw_status, int) and 100 <= raw_status <= 599 else status_code
+    detail = str(parsed.get("detail", "")) if parsed.get("detail") is not None else ""
+    problem_type = str(parsed.get("type", "about:blank")) if parsed.get("type") else "about:blank"
+    instance = str(parsed.get("instance", "")) if parsed.get("instance") is not None else ""
+
+    return ProblemDetailsDTO(
+        status=status,
+        title=title.strip(),
+        detail=detail,
+        type=problem_type,
+        instance=instance,
+    )
 
 
 class SseStreamEngineAdapter(StreamEnginePort):
@@ -43,8 +74,14 @@ class SseStreamEngineAdapter(StreamEnginePort):
                 "GET", endpoint, headers=headers, params=params
             ) as response:
                 if response.status_code != 200:
-                    raise TransportError(
-                        f"SSE stream endpoint returned non-200 status: {response.status_code}"
+                    body = await response.aread()
+                    problem = parse_problem_details(response.status_code, body)
+                    raise TransportHttpError(
+                        status_code=response.status_code,
+                        endpoint=endpoint,
+                        title=problem.title if problem is not None else "",
+                        detail=problem.detail if problem is not None else "",
+                        problem=problem,
                     )
 
                 event_type = "message"
