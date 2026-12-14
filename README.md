@@ -1,6 +1,6 @@
 # ed-transport
 
-[![Version](https://img.shields.io/badge/version-v0.2.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.2.1-blue.svg)](CHANGELOG.md)
 
 Resilient Hexagonal HTTP transport and telemetry delivery engine for Elite Dangerous
 
