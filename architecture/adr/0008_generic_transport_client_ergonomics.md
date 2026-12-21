@@ -12,7 +12,7 @@ tags: ["adr", "ergonomics", "client", "json", "http", "api-surface", "hexagonal"
 
 ## Context and Problem Statement
 
-`ed-transport` serves as the foundational HTTP transport and telemetry delivery engine across the *Elite Dangerous* software fleet (`ed-capi`, `ed-eddn`, `ed-connectors`). Per [ADR 0001](file:///home/michael/src/github.com/mnaatjes/ed-transport/architecture/adr/0001_scope_and_boundary_enforcement_mechanisms.md) and [UC-04](file:///home/michael/src/github.com/mnaatjes/ed-transport/architecture/use-cases/0004_isolate_transport_from_domain_models.md), the transport core must remain 100% agnostic to Elite Dangerous game entities, domain models, and third-party proprietary schemas (e.g. Inara envelopes, EDDN schemas).
+`ed-transport` serves as the foundational HTTP transport and telemetry delivery engine across the *Elite Dangerous* software fleet (`ed-capi`, `ed-eddn`, `ed-connectors`). Per [ADR 0001](0001_scope_and_boundary_enforcement_mechanisms.md) and [UC-04](../use-cases/0004_isolate_transport_from_domain_models.md), the transport core must remain 100% agnostic to Elite Dangerous game entities, domain models, and third-party proprietary schemas (e.g. Inara envelopes, EDDN schemas).
 
 However, in its initial as-built implementation, consumer libraries must manually perform low-level serialization and protocol boilerplate for every outbound dispatch:
 1. **Manual JSON Encoding:** Callers must import Python's standard `json` module, manually serialize dictionaries with `json.dumps(data).encode("utf-8")`, and explicitly inject `"Content-Type": "application/json"` into header maps.
@@ -98,3 +98,19 @@ def raise_for_status(self) -> None:
 * **Ergonomic DX:** Consumers write clean, idiomatic Python (`client.post(url, json=data)` and `res.json()`) identical to standard HTTP tooling.
 * **Maintained Boundary Invariants:** `ed-transport` retains 100% model and domain agnosticism; zero Elite Dangerous imports or schema couplings.
 * **Reduced Downstream Boilerplate:** Eliminates redundant JSON serialization, error-checking, and header-merging loops across `ed-capi`, `ed-eddn`, and `ed-connectors`.
+
+---
+
+## Implementation Gaps & Status
+
+As of `2026-12-21`, the `src/ed_transport/` codebase implements only 1 of the 5 ergonomic features:
+
+| Feature | Current Status | Remaining Gap |
+| :--- | :--- | :--- |
+| `params=` query assembly | **Implemented** (`Mapping[str, str]`) | Broaden type annotation to `Mapping[str, Any]` in `client.py`. |
+| `json=` request dispatch | **Not Implemented** | Add `json: Any = None` + `body`/`json` mutual-exclusion guard to `post`, `put`, `send_buffered` (sync & async). |
+| `HttpResponseDTO.json()` | **Not Implemented** | Add `json() -> Any` to `HttpResponseDTO` in `transport_dto.py` raising `DomainValidationError` on invalid/empty JSON. |
+| `default_headers` | **Not Implemented** | Add `default_headers: Mapping[str, str] \| None = None` to `TransportClient`, `AsyncTransportClient`, and `bootstrap/container.py` factories. |
+| `HttpResponseDTO.raise_for_status()` | **Not Implemented** | Add `raise_for_status() -> None` to `HttpResponseDTO` raising `TransportError` / `TransportTimeoutError` on `>= 400`. |
+
+These remaining gaps directly complete the `ed-connectors` integration seam with `ed-translator` (`v0.5.0`), which operates strictly on `dict` / `Dataclass` payloads and rejects raw JSON `str`/`bytes`.

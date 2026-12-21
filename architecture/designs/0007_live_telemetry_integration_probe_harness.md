@@ -95,3 +95,9 @@ sequenceDiagram
    If `michael-desktop` is powered off, the script informs the operator with a non-fatal warning, prints the connection failure detail, and enters the streaming loop where `ed-transport`'s exponential backoff and jitter handle automatic reconnection.
 2. **Terminal Cancellation (`SIGINT`)**:
    Cleanly traps KeyboardInterrupt, terminates active streams without leaking async tasks, and prints aggregate metrics: total connection time, events received, and last cursor recorded.
+
+---
+
+## 5. Alignment & Implementation Notes
+
+* `scripts/probe_live_telemetry.py` currently uses manual `json.loads(response.text)` and `if response.is_success:` checks because `HttpResponseDTO.json()` and `HttpResponseDTO.raise_for_status()` from [ADR 0008](../adr/0008_generic_transport_client_ergonomics.md) are not yet implemented in `src/ed_transport/`. Once ADR 0008 is implemented, the probe can be simplified to `response.raise_for_status()` and `response.json()`.
