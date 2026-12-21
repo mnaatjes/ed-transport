@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json as json_module
 import types
 from collections.abc import AsyncIterator, Mapping
+from typing import Any
 
-from ...core.domain.exceptions import InvalidPayloadTypeError
+from ...core.domain.exceptions import DomainValidationError, InvalidPayloadTypeError
 from ...core.domain.models import (
     RateLimitConfig,
     RetryConfig,
@@ -35,6 +37,7 @@ class TransportClient:
         retry_config: RetryConfig | None = None,
         spool_config: SpoolConfig | None = None,
         default_timeout: float = 30.0,
+        default_headers: Mapping[str, str] | None = None,
     ) -> None:
         self._transport_port = transport_port
         self._spool_port = spool_port
@@ -42,6 +45,7 @@ class TransportClient:
         self.retry_config = retry_config or RetryConfig()
         self.spool_config = spool_config or SpoolConfig()
         self.default_timeout = default_timeout
+        self.default_headers: dict[str, str] = dict(default_headers) if default_headers else {}
         self._is_closed = False
 
     def __enter__(self) -> TransportClient:
@@ -87,12 +91,30 @@ class TransportClient:
         method: str,
         body: bytes | str | None = None,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
+        *,
+        json: Any = None,
     ) -> HttpRequestDTO:
         """Constructs an immutable HttpRequestDTO."""
-        norm_body = self._normalize_body(body)
-        hdrs: dict[str, str] = dict(headers) if headers else {}
+        if body is not None and json is not None:
+            raise DomainValidationError("Cannot specify both 'body' and 'json' parameters")
+
+        hdrs: dict[str, str] = dict(self.default_headers)
+        if headers:
+            for k, v in headers.items():
+                existing = next((ek for ek in hdrs if ek.lower() == k.lower()), None)
+                if existing is not None:
+                    del hdrs[existing]
+                hdrs[k] = v
+
+        if json is not None:
+            norm_body = json_module.dumps(json).encode("utf-8")
+            if not any(k.lower() == "content-type" for k in hdrs):
+                hdrs["Content-Type"] = "application/json"
+        else:
+            norm_body = self._normalize_body(body)
+
         target_url = url
         if params:
             import urllib.parse
@@ -120,7 +142,7 @@ class TransportClient:
         url: str,
         *,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> HttpResponseDTO:
         """Dispatches an HTTP GET request."""
@@ -132,12 +154,13 @@ class TransportClient:
         url: str,
         *,
         body: bytes | str | None = None,
+        json: Any = None,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> HttpResponseDTO:
         """Dispatches an HTTP POST request."""
-        req = self._build_request(url, "POST", body, headers, params, timeout)
+        req = self._build_request(url, "POST", body, headers, params, timeout, json=json)
         return self.send(req)
 
     def put(
@@ -145,12 +168,13 @@ class TransportClient:
         url: str,
         *,
         body: bytes | str | None = None,
+        json: Any = None,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> HttpResponseDTO:
         """Dispatches an HTTP PUT request."""
-        req = self._build_request(url, "PUT", body, headers, params, timeout)
+        req = self._build_request(url, "PUT", body, headers, params, timeout, json=json)
         return self.send(req)
 
     def delete(
@@ -158,7 +182,7 @@ class TransportClient:
         url: str,
         *,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> HttpResponseDTO:
         """Dispatches an HTTP DELETE request."""
@@ -172,12 +196,15 @@ class TransportClient:
         url: str | None = None,
         method: str = "POST",
         body: bytes | str | None = None,
+        json: Any = None,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> bool:
         """Sends immediately or buffers to offline spool if network is unreachable."""
-        req = request or self._build_request(url or "", method, body, headers, params, timeout)
+        req = request or self._build_request(
+            url or "", method, body, headers, params, timeout, json=json
+        )
         try:
             res = self.send(req)
             return res.is_success
@@ -208,6 +235,7 @@ class AsyncTransportClient:
         retry_config: RetryConfig | None = None,
         spool_config: SpoolConfig | None = None,
         default_timeout: float = 30.0,
+        default_headers: Mapping[str, str] | None = None,
     ) -> None:
         self._transport_port = transport_port
 
@@ -217,6 +245,7 @@ class AsyncTransportClient:
         self.retry_config = retry_config or RetryConfig()
         self.spool_config = spool_config or SpoolConfig()
         self.default_timeout = default_timeout
+        self.default_headers: dict[str, str] = dict(default_headers) if default_headers else {}
         self._is_closed = False
 
     async def __aenter__(self) -> AsyncTransportClient:
@@ -269,12 +298,30 @@ class AsyncTransportClient:
         method: str,
         body: bytes | str | None = None,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
+        *,
+        json: Any = None,
     ) -> HttpRequestDTO:
         """Constructs an immutable HttpRequestDTO."""
-        norm_body = self._normalize_body(body)
-        hdrs: dict[str, str] = dict(headers) if headers else {}
+        if body is not None and json is not None:
+            raise DomainValidationError("Cannot specify both 'body' and 'json' parameters")
+
+        hdrs: dict[str, str] = dict(self.default_headers)
+        if headers:
+            for k, v in headers.items():
+                existing = next((ek for ek in hdrs if ek.lower() == k.lower()), None)
+                if existing is not None:
+                    del hdrs[existing]
+                hdrs[k] = v
+
+        if json is not None:
+            norm_body = json_module.dumps(json).encode("utf-8")
+            if not any(k.lower() == "content-type" for k in hdrs):
+                hdrs["Content-Type"] = "application/json"
+        else:
+            norm_body = self._normalize_body(body)
+
         target_url = url
         if params:
             import urllib.parse
@@ -302,7 +349,7 @@ class AsyncTransportClient:
         url: str,
         *,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> HttpResponseDTO:
         """Asynchronously dispatches an HTTP GET request."""
@@ -314,12 +361,13 @@ class AsyncTransportClient:
         url: str,
         *,
         body: bytes | str | None = None,
+        json: Any = None,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> HttpResponseDTO:
         """Asynchronously dispatches an HTTP POST request."""
-        req = self._build_request(url, "POST", body, headers, params, timeout)
+        req = self._build_request(url, "POST", body, headers, params, timeout, json=json)
         return await self.send_async(req)
 
     async def put_async(
@@ -327,12 +375,13 @@ class AsyncTransportClient:
         url: str,
         *,
         body: bytes | str | None = None,
+        json: Any = None,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> HttpResponseDTO:
         """Asynchronously dispatches an HTTP PUT request."""
-        req = self._build_request(url, "PUT", body, headers, params, timeout)
+        req = self._build_request(url, "PUT", body, headers, params, timeout, json=json)
         return await self.send_async(req)
 
     async def delete_async(
@@ -340,7 +389,7 @@ class AsyncTransportClient:
         url: str,
         *,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> HttpResponseDTO:
         """Asynchronously dispatches an HTTP DELETE request."""
@@ -354,12 +403,15 @@ class AsyncTransportClient:
         url: str | None = None,
         method: str = "POST",
         body: bytes | str | None = None,
+        json: Any = None,
         headers: Mapping[str, str] | None = None,
-        params: Mapping[str, str] | None = None,
+        params: Mapping[str, Any] | None = None,
         timeout: float | None = None,
     ) -> bool:
         """Sends immediately or buffers to offline spool if network is unreachable."""
-        req = request or self._build_request(url or "", method, body, headers, params, timeout)
+        req = request or self._build_request(
+            url or "", method, body, headers, params, timeout, json=json
+        )
         try:
             res = await self.send_async(req)
             return res.is_success
