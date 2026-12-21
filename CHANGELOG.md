@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 
 - Implemented ADR 0008 generic transport client ergonomics: `json=` request serialization, `HttpResponseDTO.json()`, `HttpResponseDTO.raise_for_status()`, `default_headers` on `TransportClient`/`AsyncTransportClient`, and `Mapping[str, Any]` `params=` typing, plus `scripts/probe_live_telemetry.py` and `docs/reference/transport_client.md` updates (`#16`).
