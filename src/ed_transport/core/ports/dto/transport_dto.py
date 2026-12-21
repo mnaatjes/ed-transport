@@ -4,8 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
 
-from ...domain.exceptions import DomainValidationError
+from ...domain.exceptions import (
+    DomainValidationError,
+    TransportError,
+)
 from ..base import DataTransferObject
 
 
@@ -51,6 +55,20 @@ class HttpResponseDTO(DataTransferObject):
     def text(self) -> str:
         """Decodes body bytes as UTF-8 string."""
         return self.body.decode("utf-8", errors="replace")
+
+    def json(self) -> Any:
+        """Parses response body bytes as a JSON object."""
+        if not self.body or not self.body.strip():
+            raise DomainValidationError("Cannot parse JSON from empty response body")
+        try:
+            return __import__("json").loads(self.body.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise DomainValidationError(f"Invalid JSON response body: {exc}") from exc
+
+    def raise_for_status(self) -> None:
+        """Raises TransportError if response represents an HTTP 4xx or 5xx error."""
+        if 400 <= self.status_code < 600:
+            raise TransportError(f"HTTP {self.status_code} Error: {self.text[:200]}")
 
 
 @dataclass(frozen=True)

@@ -62,6 +62,7 @@ class TransportClient:
         retry_config: RetryConfig | None = None,
         spool_config: SpoolConfig | None = None,
         default_timeout: float = 30.0,
+        default_headers: Mapping[str, str] | None = None,
     ) -> None: ...
 ```
 
@@ -72,19 +73,20 @@ class TransportClient:
 * `retry_config -> RetryConfig`: Active retry and jitter parameters.
 * `spool_config -> SpoolConfig`: Active offline spooling limits and behavior.
 * `default_timeout -> float`: Default per-request timeout in seconds.
+* `default_headers -> dict[str, str]`: Client-level headers merged into every request (overridden case-insensitively by per-request `headers`).
 
 #### Methods
 
 * `close() -> None`: Releases client resources and marks the client as closed.
 * `__enter__() -> TransportClient`: Enters the runtime context manager.
 * `__exit__(exc_type, exc_val, exc_tb) -> None`: Closes the client upon exiting the context.
-* `get(url: str, *, headers: Mapping[str, str] | None = None, params: Mapping[str, str] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Sends a synchronous `GET` request.
-* `post(url: str, *, body: bytes | str | None = None, headers: Mapping[str, str] | None = None, params: Mapping[str, str] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Sends a synchronous `POST` request.
-* `put(url: str, *, body: bytes | str | None = None, headers: Mapping[str, str] | None = None, params: Mapping[str, str] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Sends a synchronous `PUT` request.
-* `delete(url: str, *, headers: Mapping[str, str] | None = None, params: Mapping[str, str] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Sends a synchronous `DELETE` request.
+* `get(url: str, *, headers: Mapping[str, str] | None = None, params: Mapping[str, Any] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Sends a synchronous `GET` request.
+* `post(url: str, *, body: bytes | str | None = None, json: Any = None, headers: Mapping[str, str] | None = None, params: Mapping[str, Any] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Sends a synchronous `POST` request (`json=` serializes to UTF-8 and sets `Content-Type: application/json` if absent; passing both `body` and `json` raises `DomainValidationError`).
+* `put(url: str, *, body: bytes | str | None = None, json: Any = None, headers: Mapping[str, str] | None = None, params: Mapping[str, Any] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Sends a synchronous `PUT` request.
+* `delete(url: str, *, headers: Mapping[str, str] | None = None, params: Mapping[str, Any] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Sends a synchronous `DELETE` request.
 * `send(request: HttpRequestDTO) -> HttpResponseDTO`: Dispatches an immutable `HttpRequestDTO` directly through the wired transport port.
-* `send_buffered(url: str, *, method: str = "POST", body: bytes | str | None = None, headers: Mapping[str, str] | None = None, params: Mapping[str, str] | None = None, timeout: float | None = None) -> bool`: Attempts immediate dispatch; enqueues the request into the spool buffer if connectivity fails. Returns `True` if dispatched or enqueued, or `False` if discarded or unhandled.
-* `drain_spool() -> int`: Flushes buffered requests through the transport port. Returns the number of requests successfully dispatched.
+* `send_buffered(request: HttpRequestDTO | None = None, *, url: str | None = None, method: str = "POST", body: bytes | str | None = None, json: Any = None, headers: Mapping[str, str] | None = None, params: Mapping[str, Any] | None = None, timeout: float | None = None) -> bool`: Attempts immediate dispatch; enqueues into the spool buffer on failure. Returns `True` if dispatched or enqueued.
+* `drain_spool(batch_size: int = 50) -> int`: Flushes buffered requests through the transport port. Returns the number of requests dispatched.
 
 ---
 
@@ -103,6 +105,7 @@ class AsyncTransportClient:
         retry_config: RetryConfig | None = None,
         spool_config: SpoolConfig | None = None,
         default_timeout: float = 30.0,
+        default_headers: Mapping[str, str] | None = None,
     ) -> None: ...
 ```
 
@@ -113,20 +116,21 @@ class AsyncTransportClient:
 * `retry_config -> RetryConfig`: Active retry parameters.
 * `spool_config -> SpoolConfig`: Active spool configuration.
 * `default_timeout -> float`: Default request timeout in seconds.
+* `default_headers -> dict[str, str]`: Client-level default headers.
 
 #### Methods
 
 * `async aclose() -> None`: Asynchronously releases underlying network connections and resources.
 * `async __aenter__() -> AsyncTransportClient`: Enters asynchronous runtime context.
 * `async __aexit__(exc_type, exc_val, exc_tb) -> None`: Closes the client upon exiting context.
-* `async get(url: str, *, headers: Mapping[str, str] | None = None, params: Mapping[str, str] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Asynchronous `GET` dispatch.
-* `async post(url: str, *, body: bytes | str | None = None, headers: Mapping[str, str] | None = None, params: Mapping[str, str] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Asynchronous `POST` dispatch.
-* `async put(url: str, *, body: bytes | str | None = None, headers: Mapping[str, str] | None = None, params: Mapping[str, str] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Asynchronous `PUT` dispatch.
-* `async delete(url: str, *, headers: Mapping[str, str] | None = None, params: Mapping[str, str] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Asynchronous `DELETE` dispatch.
-* `async send(request: HttpRequestDTO) -> HttpResponseDTO`: Dispatches an immutable `HttpRequestDTO` through the asynchronous transport port.
-* `async send_buffered(...) -> bool`: Asynchronously attempts dispatch with spool fallback.
-* `async drain_spool() -> int`: Asynchronously drains buffered requests from the spool buffer.
-* `open_stream(endpoint: str, topic: str) -> AsyncIterator[RawStreamEventDTO]`: Establishes an asynchronous telemetry stream (e.g. SSE) returning raw event DTOs.
+* `async get_async(url: str, *, headers: Mapping[str, str] | None = None, params: Mapping[str, Any] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Asynchronous `GET` dispatch.
+* `async post_async(url: str, *, body: bytes | str | None = None, json: Any = None, headers: Mapping[str, str] | None = None, params: Mapping[str, Any] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Asynchronous `POST` dispatch.
+* `async put_async(url: str, *, body: bytes | str | None = None, json: Any = None, headers: Mapping[str, str] | None = None, params: Mapping[str, Any] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Asynchronous `PUT` dispatch.
+* `async delete_async(url: str, *, headers: Mapping[str, str] | None = None, params: Mapping[str, Any] | None = None, timeout: float | None = None) -> HttpResponseDTO`: Asynchronous `DELETE` dispatch.
+* `async send_async(request: HttpRequestDTO) -> HttpResponseDTO`: Dispatches an immutable `HttpRequestDTO` through the asynchronous transport port.
+* `async send_buffered_async(...) -> bool`: Asynchronously attempts dispatch with spool fallback (supports `json=`, `headers=`, `params=`).
+* `async drain_spool_async(batch_size: int = 50) -> int`: Asynchronously drains buffered requests from the spool buffer.
+* `open_stream(endpoint: str = "/api/v1/stream", topic: str | None = None) -> AsyncIterator[RawStreamEventDTO]`: Establishes an asynchronous telemetry stream (SSE) returning raw event DTOs.
 
 ---
 
@@ -216,6 +220,25 @@ class HttpResponseDTO(DataTransferObject):
     @property
     def text(self) -> str:
         return self.body.decode("utf-8", errors="replace")
+
+    def json(self) -> Any: ...
+    def raise_for_status(self) -> None: ...
+```
+
+### End-User Usage & Expected Output (ADR 0008 + `ed-translator`)
+
+```python
+from ed_transport import create_transport_client
+
+with create_transport_client() as client:
+    client.default_headers["User-Agent"] = "EDCD-Fleet/1.0"
+    resp = client.post(
+        "https://example.com/api/v1",
+        json={"event": "FSDJump"},
+        params={"format": "json"},
+    )
+    resp.raise_for_status()  # Raises TransportError on 4xx/5xx
+    data = resp.json()       # Parsed dict (ready for ed_translator.from_vendor)
 ```
 
 ### `RawStreamEventDTO`
