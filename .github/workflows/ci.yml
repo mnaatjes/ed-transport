@@ -24,7 +24,7 @@ jobs:
 
       - name: Synchronize Virtual Environment & Install Package
         run: |
-          uv sync --all-extras
+          uv sync --all-extras --locked
           uv pip install -e .
 
       - name: Run Deterministic Verification Runner
