@@ -48,3 +48,41 @@ jobs:
               if any(p.startswith("tools") for p in wheel_pkgs):
                   raise SystemExit(f"UV-05 violation: tools/ in wheel packages: {wheel_pkgs}")
           PY
+      - name: Verify built wheel archive isolation (UV-12, UV-13)
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          import tempfile
+          import tomllib
+          import zipfile
+          from pathlib import Path
+
+          data = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          pkg_name = data["project"]["name"]
+          pkg_mod = pkg_name.replace("-", "_")
+          forbidden_prefixes = (
+              "tools/",
+              "scripts/",
+              "rules/",
+              "schemas/",
+              "tests/",
+              "docs/",
+              "architecture/",
+              ".agents/",
+          )
+          forbidden_files = ("GEMINI.md", "AGENTS.md")
+
+          with tempfile.TemporaryDirectory() as tmpdir:
+              subprocess.run(["uv", "build", "--wheel", "--out-dir", tmpdir], check=True)
+              wheels = sorted(Path(tmpdir).glob("*.whl"))
+              assert wheels, "No .whl produced by uv build --wheel"
+              with zipfile.ZipFile(wheels[0]) as zf:
+                  names = zf.namelist()
+
+          for entry in names:
+              top = entry.split("/", 1)[0]
+              if not entry.startswith(f"{pkg_mod}/") and not top.endswith(".dist-info"):
+                  raise SystemExit(f"UV-12 violation: unexpected entry in wheel: {entry}")
+              if entry.startswith(forbidden_prefixes) or top in forbidden_files or any(f"/{f}" in entry for f in forbidden_files):
+                  raise SystemExit(f"UV-13 violation: forbidden path in wheel: {entry}")
+          PY
