@@ -1,0 +1,50 @@
+name: uv Invariants
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  uv-invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
+      - name: Check root uv.lock and no nested tools uv.lock (UV-01)
+        run: |
+          test -f uv.lock
+          if [ -d tools ]; then
+            nested=$(find tools -name uv.lock)
+            test -z "$nested"
+          fi
+      - name: Verify uv.lock freshness (UV-02)
+        run: uv lock --check
+      - name: Verify no local path overrides and src/ wheel scoping (UV-05, UV-07)
+        run: |
+          python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+
+          data = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          tool = data.get("tool", {})
+          sources = tool.get("uv", {}).get("sources", {})
+          for dep, spec in sources.items():
+              items = spec if isinstance(spec, list) else [spec]
+              for item in items:
+                  if isinstance(item, dict) and "path" in item:
+                      raise SystemExit(f"UV-07 violation: {dep} uses local path override")
+
+          pkg_name = data.get("project", {}).get("name", "")
+          if pkg_name != "ed-integration-smoke":
+              wheel_pkgs = tool.get("hatch", {}).get("build", {}).get("targets", {}).get("wheel", {}).get("packages", [])
+              st_where = tool.get("setuptools", {}).get("packages", {}).get("find", {}).get("where", [])
+              if not wheel_pkgs and st_where != ["src"]:
+                  raise SystemExit("UV-05 violation: missing src/ wheel scoping")
+              if any(p.startswith("tools") for p in wheel_pkgs):
+                  raise SystemExit(f"UV-05 violation: tools/ in wheel packages: {wheel_pkgs}")
+          PY
