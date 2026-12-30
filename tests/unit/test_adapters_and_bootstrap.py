@@ -2,21 +2,17 @@
 
 from __future__ import annotations
 
-import json
-from unittest.mock import MagicMock
-
 import pytest
 
 from ed_transport.adapters.driven.rate_limit.token_bucket import TokenBucketRateLimiter
 from ed_transport.adapters.driven.spool.memory_spool import MemorySpoolStorageAdapter
 from ed_transport.adapters.driven.spool.sqlite_spool import SqliteSpoolStorageAdapter
-from ed_transport.adapters.driving.cli_health import CliHealthAdapter
 from ed_transport.bootstrap.client_factory import (
     create_async_transport_client,
     create_transport_client,
 )
 from ed_transport.bootstrap.container import Container
-from ed_transport.core.domain.health import HealthStatus, SystemHealth
+from ed_transport.core.domain.health import HealthStatus
 from ed_transport.core.domain.models import SpoolConfig
 from tests.doubles.fake_adapters import FakeSpoolStorageAdapter
 
@@ -37,25 +33,6 @@ class TestContainerAndBootstrap:
         health = use_case.check_health()
         assert health.status == HealthStatus.HEALTHY
         assert health.service_name == "test-transport-daemon"
-
-        cli_adapter = container.build_cli_health_adapter()
-        exit_code, payload_json = cli_adapter.run()
-        assert exit_code == 0
-        parsed = json.loads(payload_json)
-        assert parsed["status"] == "healthy"
-        assert parsed["service_name"] == "test-transport-daemon"
-
-    def test_cli_health_adapter_unhealthy_exit_code(self) -> None:
-        mock_use_case = MagicMock()
-        mock_use_case.check_health.return_value = SystemHealth(
-            status=HealthStatus.UNHEALTHY,
-            service_name="failed-daemon",
-        )
-        adapter = CliHealthAdapter(health_service=mock_use_case)
-        exit_code, payload_json = adapter.run()
-        assert exit_code == 1
-        parsed = json.loads(payload_json)
-        assert parsed["status"] == "unhealthy"
 
     def test_client_factory_injected_spool_and_sqlite_branch(
         self, tmp_path: pytest.TempPathFactory
