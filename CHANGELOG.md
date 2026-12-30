@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-30
+
+### Added
+
+- Added `tests/architecture/test_facade_invariants.py` enforcing `FAC-01` (`__version__` in `__all__`, sorted `__all__`) and `FAC-10` (`#22`).
+
+### Removed
+
+- Deleted unused `src/ed_transport/adapters/driving/cli_health.py` stub, `Container.build_cli_health_adapter()`, and `CliHealthAdapter` unit tests (`FAC-10`, `#22`).
+
 ## [0.3.0] - 2026-12-21
 
 ### Added
