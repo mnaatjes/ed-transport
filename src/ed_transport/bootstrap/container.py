@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from ..adapters.driven.system_probe import OsSystemProbeAdapter
-from ..adapters.driving.cli_health import CliHealthAdapter
 from ..core.ports.driven.probe_port import SystemProbePort
 from ..core.ports.driving.health_port import GetHealthPort
 from ..core.use_cases.check_health import CheckHealthUseCase
@@ -30,8 +29,3 @@ class Container:
         use_case = CheckHealthUseCase(probe=probe, service_name=self.service_name)
         assert isinstance(use_case, GetHealthPort), "Use case must satisfy GetHealthPort"
         return use_case
-
-    def build_cli_health_adapter(self) -> CliHealthAdapter:
-        """Instantiates driving adapter with injected use case."""
-        use_case = self.build_health_use_case()
-        return CliHealthAdapter(health_service=use_case)
